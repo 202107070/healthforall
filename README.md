@@ -31,7 +31,40 @@ Android Studio에서 이 폴더를 열고 SDK Platform 35와 JDK 17 이상으로
 
 Kotlin·Compose Material 3 기반 단일 `:app` 모듈이다. `app/src/main`에는 화면·음성 처리·런처 리소스, `tests/`에는 Python 정적 검사가 있다. VoiceViewModel이 최종 전사 문장을 HTTPS로 전송하고 VoiceActivity가 중간 자막, 답변, 한국어 TTS와 재생 제어를 제공한다.
 
-현재 Android 앱에 필수 환경변수는 없다. 서버가 준비되면 `app/src/main/res/values/strings.xml`의 `chat_endpoint`에 경로까지 포함한 전체 HTTPS URL을 지정하고 다시 빌드한다. 빈 값이면 전사까지 확인할 수 있다. 백엔드 환경변수 이름은 미정이다. AI 제공자 키는 서버의 비밀 설정에만 둔다.
+현재 Android 앱에 필수 환경변수는 없다. 서버가 준비되면 `app/src/main/res/values/strings.xml`의 `chat_endpoint`에 경로까지 포함한 전체 HTTPS URL을 지정하고 다시 빌드한다. 빈 값이면 전사까지 확인할 수 있다. 기기에서 새 서버를 사용할 때는 일반 Debug 빌드를 설치한다. `voiceMock` 옵션은 기존 Mock Server를 선택한다.
+
+## 백엔드 실행
+
+Node.js 26 LTS 또는 24 LTS와 npm을 사용한다. 저장소 루트의 PowerShell에서 다음을 실행한다.
+
+```powershell
+Set-Location backend
+npm.cmd ci
+Copy-Item .env.example .env
+npm.cmd run dev
+```
+
+개발 서버는 소스 변경 시 재시작한다. 기본 주소는 `http://127.0.0.1:3000`이다. 다른 터미널에서 `Invoke-RestMethod http://127.0.0.1:3000/health`로 확인한다. 배포용 코드는 `npm.cmd run build`로 컴파일하고 `npm.cmd start`로 실행한다. 자동 테스트는 `npm.cmd test`로 실행한다.
+
+| 환경변수 | 기본값 | 용도 |
+|---|---|---|
+| HOST | 127.0.0.1 | 서버가 수신할 인터페이스 |
+| PORT | 3000 | 내부 HTTP 포트, 1~65535 |
+| NODE_ENV | development | development, test, production 중 하나 |
+
+### Android에서 HTTPS로 연결하기
+
+1. 기기에서 접속할 도메인의 DNS를 TLS 프록시로 연결하고 해당 도메인용 공인 인증서를 설정한다. 예를 들어 같은 호스트의 Caddy에서 아래 도메인을 실제 소유한 도메인으로 교체한다. 자동 인증서 발급을 사용하려면 외부에서 80·443 포트에 접근할 수 있어야 한다.
+2. 프록시는 경로와 요청 본문을 유지해 루프백 백엔드로 전달한다. 프록시와 앱 서버 양쪽의 로그에서 본문 수집을 끈다.
+3. 기기 브라우저로 `https://<실제 도메인>/health`의 정상 응답을 확인한다. `chat_endpoint`에 같은 도메인의 전체 `https://<실제 도메인>/chat` 주소를 지정해 일반 Debug 앱을 다시 빌드하고 합성 질문으로 음성 답변을 확인한다. Android 기본 인증서 및 호스트 이름 검증을 유지한다.
+
+```caddyfile
+api.example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+현재 응답은 고정 테스트 문장이다. 인증 도입 전 기기 검증에는 접근을 제한한 테스트 환경과 합성 입력을 사용한다.
 
 ## 개발 문서
 

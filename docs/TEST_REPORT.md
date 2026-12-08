@@ -75,3 +75,16 @@ Windows, JVM, SDK 35. 실제 ChatClient의 HttpsURLConnection이 루프백 MockW
 | 서버 실행 | 독립 서버를 시작하고 생성된 CA를 사용한 PC HTTPS 클라이언트에서 HTTP 200 및 한국어 JSON 수신. Windows Schannel curl은 로컬 CA 폐기 상태 확인 오류로 실패했고 Node HTTPS의 체인·호스트 검증으로 확인 |
 | Lint | 오류 0, 경고 10. STEP 4 → 4.1의 6 → 7은 JVM 테스트용 org.json 버전 알림. 이번 7 → 10은 mockwebserver·okhttp-tls·coroutines-test 버전 알림. 세 의존성 모두 테스트·개발 서버 범위 |
 | 실기기 | 연결된 휴대폰 없음. Compose 화면의 실제 표시, STT 발화, OS TTS에 대한 실제 호출·스피커 출력, 재생 중단·재시작 및 실제 Activity 종료는 미검증. [STEP 4.3 절차](MOCK_SERVER.md) 참조 |
+
+## 2026-12-08 · STEP 5.1 · Express 백엔드
+
+| 테스트 대상·방법 | 기대 결과 | 실제 결과 |
+|---|---|---|
+| Windows, npm 11.6.2, TypeScript 5.9.3 · Node.js 24.13.0 및 26.14.0에서 빌드·node:test | 빌드 성공, 모든 케이스 통과 | 빌드 성공. 동일한 백엔드 테스트 15건이 각 버전에서 15/15 통과, 실패·건너뜀 0 |
+| 실제 루프백 HTTP 요청 | GET /health 200, Android 형식 POST /chat 200, 답변은 64 KiB 이내 한국어 문자열 | 두 정상 케이스 통과 |
+| 입력·설정 검증 | 잘못된 JSON·누락·자료형·공백·빈 본문 400, 미지원 형식 415, 없는 경로 404, 유효하지 않은 환경 설정 거부 | 공통 JSON 오류와 환경 기본값·재정의 검증 통과 |
+| UTF-8 입력 크기 경계 | JSON 본문 16,384바이트 허용, 16,385바이트 거부 | 각각 200, 413 |
+| 배포 진입점 | NODE_ENV=production으로 dist/server.js를 별도 프로세스에서 기동한 뒤 상태·한국어 답변 조회 | 루프백에서 요청 2건 성공 후 테스트 프로세스 종료 |
+| 기존 Shortcut 정적 검사 | 메뉴, 대상, 권한 리소스 회귀 없음 | Python 3/3 통과 |
+| 운영 의존성 | npm audit --omit=dev | 검사 시점 알려진 취약점 0건 |
+| 새 백엔드 ↔ Android 실기기 | 공인 TLS, 일반 Debug 앱의 한국어 발화·답변·재생 | 미실행. 이전 Mock 기기 결과와 별도로 검증 필요 |

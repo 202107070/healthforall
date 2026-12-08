@@ -29,3 +29,9 @@
 - JVM 테스트에 MockWebServer, 테스트 CA와 제어 가능한 메인 디스패처를 추가했다. 독립 서버를 실행하는 동안 Windows가 Android R.jar를 잠그던 문제는 서버 실행 클래스패스에서 Android 산출물 JAR을 제거해 해결했다.
 - opt-in 디버그 리소스, 로컬 시나리오 선택 및 ADB reverse 사용법을 [기기 테스트 절차](MOCK_SERVER.md)에 기록했다.
 - 자동 검사 34건 통과. Debug/Release 빌드 성공, Lint 경고 10건. 상세 결과와 미검증 범위는 [검증 기록](TEST_REPORT.md)을 따른다.
+
+## 2026-12-08 · STEP 5.1 · 운영용 백엔드 기초
+
+- 저장소 루트의 `backend/`에 독립 npm 패키지, 환경 설정 예시, TypeScript 소스와 HTTP 테스트를 추가했다. 상태 조회와 고정 한국어 답변 API를 제공한다. JSON 본문 검증과 공통 오류 응답을 적용했다.
+- README에 개발·배포 실행 명령과 HTTPS 프록시 연결 절차를 추가하고 API_SPEC, ARCHITECTURE, DECISIONS, TASKS, TEST_REPORT를 갱신했다.
+- Node.js 24·26 빌드 및 HTTP 테스트 통과. Windows에서 컴파일된 서버를 실행해 두 API를 호출했다. 다음 검증 대상은 새 서버에 연결한 실기기의 발화·재생이다.
