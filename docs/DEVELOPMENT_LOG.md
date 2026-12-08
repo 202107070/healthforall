@@ -35,3 +35,9 @@
 - 저장소 루트의 `backend/`에 독립 npm 패키지, 환경 설정 예시, TypeScript 소스와 HTTP 테스트를 추가했다. 상태 조회와 고정 한국어 답변 API를 제공한다. JSON 본문 검증과 공통 오류 응답을 적용했다.
 - README에 개발·배포 실행 명령과 HTTPS 프록시 연결 절차를 추가하고 API_SPEC, ARCHITECTURE, DECISIONS, TASKS, TEST_REPORT를 갱신했다.
 - Node.js 24·26 빌드 및 HTTP 테스트 통과. Windows에서 컴파일된 서버를 실행해 두 API를 호출했다. 다음 검증 대상은 새 서버에 연결한 실기기의 발화·재생이다.
+
+## 2026-12-08 · STEP 5.2 · 실기기 HTTPS 통합 검증
+
+- 사용자가 승인한 임시 HTTPS 터널을 별도 Express 프로세스에 연결하고 일반 Debug 앱을 실기기에 설치했다.
+- HTTPS 상태 조회, 한국어 발화·답변 재생, 서버 중단 시 HTTP 502 안내, 복구 후 같은 질문 재시도를 확인했다. [테스트 보고서](TEST_REPORT.md)에 관측 결과를 기록하고 [작업 목록](TASKS.md)을 완료로 갱신했다.
+- 임시 공개 주소를 제거하고 테스트 전 APK를 복구했다. 기존 3000번 개발 서버는 정상이다.
