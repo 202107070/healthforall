@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">AI Health Assistant</string>
+    <string name="menu_voice">AI 건강 비서 실행</string>
+    <string name="pin_voice">건강 비서</string>
+    <!-- Full HTTPS URL, including /chat. -->
+    <string name="chat_endpoint" translatable="false"></string>
+</resources>
