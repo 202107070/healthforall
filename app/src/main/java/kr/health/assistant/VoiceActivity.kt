@@ -5,6 +5,8 @@ import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.*
@@ -25,41 +27,46 @@ import androidx.compose.ui.unit.dp
 
 class VoiceActivity : ComponentActivity() {
     private var recognizer: SpeechRecognizer? = null
-    private var pendingStart = false
-    private var permissionPending = false
-    private var denied by mutableStateOf(false)
+    private var mic by mutableStateOf(MicState.Idle)
+    private val denied get() = mic == MicState.Denied || mic == MicState.SettingsRequired
     private val model by lazy { ViewModelProvider(this)[VoiceViewModel::class.java] }
     private val listening get() = model.phase == Phase.Listening
     private var tts: TextToSpeech? = null
-    private var speechReady by mutableStateOf<Boolean?>(null)
+    private var speechOutput by mutableStateOf(SpeechOutput.Waiting)
     private var playbackId: String? = null
     private var resumed by mutableStateOf(false)
 
     private val requestMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        permissionPending = false
-        denied = !allowed
+        mic = mic.afterPermission(allowed, canAskAgain())
         if (!allowed) model.fail("마이크 권한이 필요합니다.")
-        pendingStart = allowed
         continueWhenVisible()
     }
 
+    private val openSettings = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        mic = mic.afterSettings(hasMic(), canAskAgain())
+        continueWhenVisible()
+    }
+
+    private fun canAskAgain() = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingStart = savedInstanceState == null
-        permissionPending = savedInstanceState?.getBoolean("request") == true
+        mic = savedInstanceState?.getString("micState")?.let(MicState::valueOf)
+            ?: if (savedInstanceState == null) MicState.StartPending else MicState.Idle
         if (model.transcript.isEmpty()) model.transcript = savedInstanceState?.getString("text").orEmpty()
-        denied = !hasMic() && savedInstanceState?.getBoolean("denied") == true
         initSpeech()
         setContent {
-            LaunchedEffect(model.playRequested, speechReady, resumed) {
-                if (resumed && model.playRequested && speechReady != null) playAnswer()
+            LaunchedEffect(model.playRequested, speechOutput, resumed) {
+                if (resumed && model.playRequested && speechOutput != SpeechOutput.Waiting) playAnswer()
             }
             MaterialTheme {
                 Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("AI 건강 비서", style = MaterialTheme.typography.headlineMedium)
                     Text(model.phase.label)
-                    Text(if (denied) "음성 인식에는 마이크 권한이 필요합니다. 앱 정보 → 권한 → 마이크에서 ‘앱 사용 중에만 허용’을 선택하세요."
+                    speechOutput.error?.let { Text(it) }
+                    Text(if (mic == MicState.Denied) "음성 인식을 사용하려면 마이크 권한을 다시 요청하세요."
+                        else if (mic == MicState.SettingsRequired) "음성 인식에는 마이크 권한이 필요합니다. 앱 정보 → 권한 → 마이크에서 ‘앱 사용 중에만 허용’을 선택하세요."
                         else model.message.ifEmpty { if (model.phase == Phase.Idle) "한국어로 질문하세요." else "" })
                     if (model.transcript.isNotBlank()) Text("질문  " + model.transcript)
                     if (model.answer.isNotBlank()) Text("답변  " + model.answer)
@@ -76,7 +83,8 @@ class VoiceActivity : ComponentActivity() {
                     }
                     if (denied) {
                         Button(onClick = {
-                            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            mic = MicState.InSettings
+                            openSettings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.fromParts("package", packageName, null)))
                         }) { Text("앱 설정 열기") }
                     }
@@ -84,8 +92,8 @@ class VoiceActivity : ComponentActivity() {
                         OutlinedButton(onClick = { releaseRecognizer(); model.message = "인식을 취소했습니다." }) {
                             Text("취소")
                         }
-                    } else if (model.phase != Phase.Analyzing) {
-                        Button(onClick = { pendingStart = true; continueWhenVisible() }) {
+                    } else if (model.phase != Phase.Analyzing && mic != MicState.SettingsRequired) {
+                        Button(onClick = { mic = MicState.StartPending; continueWhenVisible() }) {
                             Text(if (denied) "권한 다시 확인" else "말하기")
                         }
                     }
@@ -97,7 +105,9 @@ class VoiceActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingStart = !listening && !permissionPending
+        if (!listening && mic !in setOf(MicState.Requesting, MicState.InSettings, MicState.SettingsRequired)) {
+            mic = MicState.StartPending
+        }
         continueWhenVisible()
     }
 
@@ -105,8 +115,7 @@ class VoiceActivity : ComponentActivity() {
         super.onResume()
         resumed = true
         if (denied && hasMic()) {
-            denied = false
-            pendingStart = true
+            mic = MicState.StartPending
         }
         continueWhenVisible()
     }
@@ -115,8 +124,10 @@ class VoiceActivity : ComponentActivity() {
         PackageManager.PERMISSION_GRANTED
 
     private fun continueWhenVisible() {
-        if (!resumed || !pendingStart || permissionPending || listening) return
-        pendingStart = false
+        val next = mic.consumeStart(resumed)
+        if (mic == next) return
+        mic = next
+        if (listening) return
         if (model.phase == Phase.Analyzing) return
         stopPlayback()
         if (getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true) {
@@ -124,11 +135,10 @@ class VoiceActivity : ComponentActivity() {
             return
         }
         if (!hasMic()) {
-            permissionPending = true
+            mic = MicState.Requesting
             requestMic.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        denied = false
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             model.fail("음성 인식 서비스를 사용할 수 없습니다. 기기의 음성 입력 설정을 확인하세요.")
             return
@@ -157,7 +167,7 @@ class VoiceActivity : ComponentActivity() {
             }
             override fun onError(error: Int) {
                 if (recognizer !== engine) return
-                denied = !hasMic()
+                if (!hasMic()) mic = mic.afterPermission(false, canAskAgain())
                 releaseRecognizer()
                 model.fail(when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "음성을 확인하지 못했습니다. 다시 말해 주세요."
@@ -196,9 +206,13 @@ class VoiceActivity : ComponentActivity() {
 
     private fun initSpeech() {
         tts = TextToSpeech(applicationContext) { code ->
-            runOnUiThread {
-                val engine = tts ?: return@runOnUiThread
-                speechReady = code == TextToSpeech.SUCCESS && engine.setLanguage(Locale.KOREAN) >= 0
+            // Always enqueue: the engine constructor may invoke its callback synchronously.
+            Handler(Looper.getMainLooper()).post {
+                speechOutput = speechOutput.initialized(code == TextToSpeech.SUCCESS) {
+                    val engine = tts
+                    engine != null && engine.isLanguageAvailable(Locale.KOREAN) >= 0 &&
+                        engine.setLanguage(Locale.KOREAN) >= 0
+                }
             }
         }
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -225,7 +239,7 @@ class VoiceActivity : ComponentActivity() {
 
     private fun playAnswer() {
         model.playRequested = false
-        if (speechReady != true) {
+        if (speechOutput != SpeechOutput.Ready) {
             model.fail("한국어 음성 출력을 사용할 수 없습니다. 기기의 음성 합성 설정을 확인하세요.")
             return
         }
@@ -254,6 +268,8 @@ class VoiceActivity : ComponentActivity() {
 
     override fun onDestroy() {
         releaseRecognizer()
+        speechOutput = SpeechOutput.Closed
+        playbackId = null
         tts?.shutdown()
         tts = null
         super.onDestroy()
@@ -269,8 +285,7 @@ class VoiceActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean("denied", denied)
-        outState.putBoolean("request", permissionPending)
+        outState.putString("micState", mic.name)
         outState.putString("text", model.transcript)
     }
 }

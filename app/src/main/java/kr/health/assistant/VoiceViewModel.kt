@@ -51,6 +51,8 @@ class VoiceViewModel : ViewModel() {
                 playRequested = true
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: ReplyTooLarge) {
+                fail("서버 답변이 너무 큽니다. 더 짧은 답변을 요청하세요.")
             } catch (e: JSONException) {
                 fail("서버 응답에서 답변을 읽을 수 없습니다.")
             } catch (e: IOException) {
@@ -74,11 +76,7 @@ class VoiceViewModel : ViewModel() {
             connection.outputStream.bufferedWriter(Charsets.UTF_8).use {
                 it.write(JSONObject().put("text", question).toString())
             }
-            val code = connection.responseCode
-            if (code !in 200..299) throw IOException("서버 요청에 실패했습니다 (HTTP $code).")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            return (JSONObject(body).opt("answer") as? String)?.trim()?.takeIf { it.isNotEmpty() }
-                ?: throw JSONException("answer")
+            return readChatReply(connection.responseCode) { connection.inputStream }
         } finally {
             connection.disconnect()
         }

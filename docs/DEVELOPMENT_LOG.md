@@ -15,3 +15,10 @@
 - 디버그 빌드 성공, Python 검사 3건 통과, Lint 경고 6건. Gradle JVM 테스트 소스는 없다.
 - 권한 복원, TTS 초기화, 응답 크기 제한에 대한 수정 제안을 [점검 결과](TEST_REPORT.md)에 기록했다. 소스 수정은 승인 대기다.
 - 한국어 지원 기기와 테스트 HTTPS 서버를 준비해 두 바로가기의 콜드 스타트, 권한 복구, 음성 입출력 및 서버 오류 경로를 검증한다.
+
+## 2026-12-08 · STEP 4.1 · 기존 Android 코드 안정성 개선
+
+- VoiceActivity와 새 VoiceSession.kt에 권한 설정 왕복·시작 대기 상태 보존, 재요청 가능 여부 구분, TTS 초기화·종료 처리를 반영했다.
+- VoiceViewModel과 새 ChatReply.kt에 스트림 기반 64 KiB 응답 제한을 적용했다. 기존 연결 15초·읽기 45초 및 플랫폼 HTTPS 검증을 유지한다.
+- app/build.gradle.kts에 JVM 테스트 의존성을 추가하고 VoiceStabilityTest.kt에서 상태 전이와 응답 경계를 검사한다. API_SPEC, ARCHITECTURE, TASKS, TEST_REPORT를 갱신했다.
+- 디버그 빌드 성공, JVM 13/13·기존 정적 테스트 3/3 통과. Lint 오류 0, 경고 7. 다음 작업은 실제 기기에서 설정 복귀, 회전, 한국어 STT/TTS 및 바로가기 실행 검증이다.
