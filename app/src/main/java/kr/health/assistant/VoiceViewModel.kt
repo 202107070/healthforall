@@ -7,17 +7,20 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import org.json.JSONException
 import java.io.IOException
-import java.net.URL
-import javax.net.ssl.HttpsURLConnection
 
 enum class Phase(val label: String) {
     Idle("대기"), Listening("듣는 중"), Analyzing("분석 중"), Answering("답변 중"), Error("오류")
 }
 
-class VoiceViewModel : ViewModel() {
+class VoiceViewModel internal constructor(
+    private val request: suspend (String, String) -> String
+) : ViewModel() {
+    constructor() : this({ endpoint, question ->
+        withContext(Dispatchers.IO) { ChatClient().requestAnswer(endpoint, question) }
+    })
+
     var phase by mutableStateOf(Phase.Idle)
     var transcript by mutableStateOf("")
     var answer by mutableStateOf("")
@@ -46,7 +49,7 @@ class VoiceViewModel : ViewModel() {
         message = ""
         viewModelScope.launch {
             try {
-                answer = withContext(Dispatchers.IO) { requestAnswer(endpoint, question) }
+                answer = request(endpoint, question)
                 phase = Phase.Answering
                 playRequested = true
             } catch (e: CancellationException) {
@@ -59,26 +62,6 @@ class VoiceViewModel : ViewModel() {
                 retryRequest = true
                 fail(e.localizedMessage ?: "서버 연결에 실패했습니다.")
             }
-        }
-    }
-
-    private fun requestAnswer(endpoint: String, question: String): String {
-        val url = URL(endpoint)
-        if (url.protocol != "https") throw IOException("HTTPS 서버 주소가 필요합니다.")
-        val connection = url.openConnection() as HttpsURLConnection
-        try {
-            connection.requestMethod = "POST"
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 15000
-            connection.readTimeout = 45000
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.outputStream.bufferedWriter(Charsets.UTF_8).use {
-                it.write(JSONObject().put("text", question).toString())
-            }
-            return readChatReply(connection.responseCode) { connection.inputStream }
-        } finally {
-            connection.disconnect()
         }
     }
 }

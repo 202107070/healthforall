@@ -17,3 +17,5 @@
 권한 설정을 열기 전에 InSettings를 저장하고 Activity Result가 도착하면 실제 권한을 다시 조회한다. 시작 대기는 전면에서 한 번 소비한다. TTS 초기화 결과는 생성자가 끝난 뒤 메인 큐에서 처리하며 종료된 화면의 엔진에는 접근하지 않는다.
 
 서버 경계에서의 규격은 [API 명세](API_SPEC.md), 영속화 상태는 [DB 문서](DATABASE.md)를 참조한다.
+
+VoiceViewModel은 최종 문장을 ChatClient에 전달하고 표시·재생 상태를 소유한다. ChatClient는 HttpsURLConnection 설정과 연결 해제를, ChatReply는 제한된 본문 읽기와 JSON 검사를 담당한다. JVM 테스트는 전용 CA를 신뢰하는 개별 연결로 이 경로를 호출한다. 기기용 테스트 주소와 도메인 한정 CA는 voiceMock을 선택한 debug 소스 세트에서만 제공한다. [실행 절차](MOCK_SERVER.md)

@@ -22,3 +22,10 @@
 - VoiceViewModel과 새 ChatReply.kt에 스트림 기반 64 KiB 응답 제한을 적용했다. 기존 연결 15초·읽기 45초 및 플랫폼 HTTPS 검증을 유지한다.
 - app/build.gradle.kts에 JVM 테스트 의존성을 추가하고 VoiceStabilityTest.kt에서 상태 전이와 응답 경계를 검사한다. API_SPEC, ARCHITECTURE, TASKS, TEST_REPORT를 갱신했다.
 - 디버그 빌드 성공, JVM 13/13·기존 정적 테스트 3/3 통과. Lint 오류 0, 경고 7. 다음 작업은 실제 기기에서 설정 복귀, 회전, 한국어 STT/TTS 및 바로가기 실행 검증이다.
+
+## 2026-12-08 · STEP 4.2 · HTTPS Mock Server 통합 테스트
+
+- 기준 1ab83f4. HTTPS 요청 코드를 ChatClient로 분리하고 VoiceViewModel은 기존 상태와 API 계약을 유지한다.
+- JVM 테스트에 MockWebServer, 테스트 CA와 제어 가능한 메인 디스패처를 추가했다. 독립 서버를 실행하는 동안 Windows가 Android R.jar를 잠그던 문제는 서버 실행 클래스패스에서 Android 산출물 JAR을 제거해 해결했다.
+- opt-in 디버그 리소스, 로컬 시나리오 선택 및 ADB reverse 사용법을 [기기 테스트 절차](MOCK_SERVER.md)에 기록했다.
+- 자동 검사 34건 통과. Debug/Release 빌드 성공, Lint 경고 10건. 상세 결과와 미검증 범위는 [검증 기록](TEST_REPORT.md)을 따른다.

@@ -59,3 +59,19 @@ STEP 4에서는 기기 모델·OS·런처·음성 엔진, 테스트 서버 조�
 | 실기기·실서버 | ADB 연결 기기 없음, 엔드포인트 미설정 | 미실행 |
 
 JVM 테스트는 앱의 상태 전이와 응답 처리 로직을 호출한다. Android 권한 팝업과 영구 거부 시 OS 동작, 설정에서 Activity 재생성 후 실제 마이크 시작 횟수, 한국어 음성 재생·중단·다시 듣기, 런처 실행은 기기 검증 대상으로 남는다. HTTPS 타임아웃은 설정값을 확인했으며 실제 지연 서버로 측정하지 않았다.
+
+## 2026-12-08 · STEP 4.2 · HTTPS 모의 서버
+
+Windows, JVM, SDK 35. 실제 ChatClient의 HttpsURLConnection이 루프백 MockWebServer와 TLS 통신했다. 기본 신뢰 설정에서 테스트 인증서 거부, 테스트 CA 신뢰 시 호스트 이름 불일치 거부를 모두 검사했다.
+
+| 범위 | 관측·검증 결과 |
+|---|---|
+| 정상 요청·상태 | /chat, POST, UTF-8 JSON 헤더 및 text, 한국어 answer 확인. 분석 중 중복 제출 시 서버 요청 1회. 화면이 읽는 answer와 TTS 시작 플래그, 답변 중 상태 확인 |
+| HTTP·파싱 | 400/401/429/500, 빈 본문·깨진 JSON·answer 누락 각각 검사 |
+| 스트림 크기 | 유효한 JSON 뒤에 공백을 채워 파싱 변수를 고정. 65,535·65,536바이트 허용, 65,537바이트 거부. Content-Length 없는 128 KiB chunked 거부 후 후속 요청 성공. 기존 단위 검사에서 상한+1에서 읽기 중단 및 스트림 close 확인 |
+| 전송·취소·재시도 | 닫힌 포트로 실제 연결 거부 후 같은 질문 재시도 성공. TLS 본문 2초 지연에 테스트 읽기 제한 300ms로 실제 timeout 확인. 연결 timeout은 예외 주입으로 15초/45초 기본 설정과 finally disconnect 검증. 실제 TCP 연결을 15초간 지연시키는 시험은 미실행. 완료 결과 적용 직전 ViewModel scope 취소 시 답변·재생 플래그 미변경 |
+| 회귀 | 기존 JVM 13 + 신규 HTTPS·상태 검사 18 = JVM 31 통과, 실패·건너뜀 0. Python Shortcut 정적 검사 3 통과. 합계 34 통과 |
+| 빌드·배포 격리 | 일반 Debug 및 mock 옵션 Debug·Release 빌드 성공. aapt2 dump resources에서 localhost 주소·CA·mock 보안 XML이 mock Debug에는 있고 Release에는 없음을 확인 |
+| 서버 실행 | 독립 서버를 시작하고 생성된 CA를 사용한 PC HTTPS 클라이언트에서 HTTP 200 및 한국어 JSON 수신. Windows Schannel curl은 로컬 CA 폐기 상태 확인 오류로 실패했고 Node HTTPS의 체인·호스트 검증으로 확인 |
+| Lint | 오류 0, 경고 10. STEP 4 → 4.1의 6 → 7은 JVM 테스트용 org.json 버전 알림. 이번 7 → 10은 mockwebserver·okhttp-tls·coroutines-test 버전 알림. 세 의존성 모두 테스트·개발 서버 범위 |
+| 실기기 | 연결된 휴대폰 없음. Compose 화면의 실제 표시, STT 발화, OS TTS에 대한 실제 호출·스피커 출력, 재생 중단·재시작 및 실제 Activity 종료는 미검증. [STEP 4.3 절차](MOCK_SERVER.md) 참조 |
