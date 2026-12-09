@@ -41,3 +41,8 @@
 - 사용자가 승인한 임시 HTTPS 터널을 별도 Express 프로세스에 연결하고 일반 Debug 앱을 실기기에 설치했다.
 - HTTPS 상태 조회, 한국어 발화·답변 재생, 서버 중단 시 HTTP 502 안내, 복구 후 같은 질문 재시도를 확인했다. [테스트 보고서](TEST_REPORT.md)에 관측 결과를 기록하고 [작업 목록](TASKS.md)을 완료로 갱신했다.
 - 임시 공개 주소를 제거하고 테스트 전 APK를 복구했다. 기존 3000번 개발 서버는 정상이다.
+
+## 2026-12-09 · BUILD-01 · Windows 한글 경로 빌드 복구
+
+- Android Studio에서 `com.android.application` 적용 시 프로젝트 경로에 한글이 있어 구성이 중단되는 현상을 재현했다. 프로젝트 `gradle.properties`에 `android.overridePathCheck=true`를 추가한 뒤 같은 경로에서 Gradle 동기화가 성공했다.
+- Windows에서 비ASCII 경로로 열면 앱 빌드 출력을 Gradle 사용자 홈의 `local-builds/health-assistant/<체크아웃 ID>/app`에 둔다. APK는 그 아래 `outputs/apk`에서 확인할 수 있다. Mock 서버의 실행 인수와 시나리오 파일은 기존 `app/build/voice-mock` 경로를 사용한다.

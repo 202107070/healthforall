@@ -12,3 +12,4 @@ TODO 예정 · IN_PROGRESS 진행 중 · REVIEW 검토 필요 · DONE 완료 · 
 | STEP 4.3 | 기기에서 발화부터 답변 재생까지 검증 | TODO | 높음 | STEP 4.2, ADB 연결 및 한국어 STT/TTS 기기 | 실제 자막·답변·음성, 회전·종료, 오류·재시도, 중단·다시 듣기 결과 기록 |
 | STEP 5.1 | Express·TypeScript 백엔드 기초 | DONE | 높음 | Android /chat 계약 및 Mock 검증 | 백엔드 빌드, 시작, 정상·오류·크기 경계 테스트와 기기 HTTPS 연결 절차 기록 |
 | STEP 5.2 | 신규 백엔드와 기기 HTTPS 통합 검증 | DONE | 높음 | STEP 5.1, 테스트 도메인·TLS 프록시·기기 | 기기 /health, 일반 Debug 발화 → /chat → 한국어 음성 재생 및 연결 실패 결과 기록 |
+| BUILD-01 | Windows 한글 경로 빌드 복구 | DONE | 높음 | 한글 경로에서 오류 재현 | 같은 경로에서 동기화, 디버그·릴리스 빌드와 JVM 회귀 테스트 통과 |

@@ -1,3 +1,4 @@
+import java.util.UUID
 import org.gradle.api.tasks.testing.Test
 
 plugins {
@@ -5,6 +6,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Windows JVM argument files and OneDrive placeholders can make build outputs unreadable.
+if (File.separatorChar == '\\' && rootDir.absolutePath.any { it.code > 127 }) {
+    val checkoutId = UUID.nameUUIDFromBytes(rootDir.absolutePath.toByteArray())
+    layout.buildDirectory.set(gradle.gradleUserHomeDir.resolve("local-builds/health-assistant/$checkoutId/app"))
+}
+
+val voiceMockDirectory = layout.projectDirectory.dir("build/voice-mock")
 
 android {
     namespace = "kr.health.assistant"
@@ -19,7 +28,7 @@ android {
     if (providers.gradleProperty("voiceMock").orNull == "true") {
         sourceSets.getByName("debug") {
             manifest.srcFile("src/mockDevice/AndroidManifest.xml")
-            res.srcDirs("src/mockDevice/res", layout.buildDirectory.dir("voice-mock/res"))
+            res.srcDirs("src/mockDevice/res", voiceMockDirectory.dir("res"))
         }
     }
     buildFeatures { compose = true }
@@ -59,15 +68,14 @@ tasks.register("prepareVoiceMock") {
     val runtime = files(tests.get().testClassesDirs, mockServerRuntime)
     dependsOn("compileDebugUnitTestKotlin")
     inputs.files(runtime)
-    val folder = layout.buildDirectory.dir("voice-mock")
-    val arguments = folder.map { it.file("server.args") }
+    val arguments = voiceMockDirectory.file("server.args")
     outputs.file(arguments)
     doLast {
-        val dir = folder.get().asFile
+        val dir = voiceMockDirectory.asFile
         dir.mkdirs()
         val classpath = runtime.asPath.replace('\\', '/')
-        arguments.get().asFile.writeText(
-            "-classpath\n\"$classpath\"\nkr.health.assistant.DeviceMockServer\n\"${dir.invariantSeparatorsPath}\"\n"
+        arguments.asFile.writeText(
+            "-classpath\n\"$classpath\"\nkr.health.assistant.DeviceMockServer\n\"${dir.relativeTo(rootDir).invariantSeparatorsPath}\"\n"
         )
     }
 }
