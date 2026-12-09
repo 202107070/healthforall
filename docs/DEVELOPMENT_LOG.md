@@ -46,3 +46,9 @@
 
 - Android Studio에서 `com.android.application` 적용 시 프로젝트 경로에 한글이 있어 구성이 중단되는 현상을 재현했다. 프로젝트 `gradle.properties`에 `android.overridePathCheck=true`를 추가한 뒤 같은 경로에서 Gradle 동기화가 성공했다.
 - Windows에서 비ASCII 경로로 열면 앱 빌드 출력을 Gradle 사용자 홈의 `local-builds/health-assistant/<체크아웃 ID>/app`에 둔다. APK는 그 아래 `outputs/apk`에서 확인할 수 있다. Mock 서버의 실행 인수와 시나리오 파일은 기존 `app/build/voice-mock` 경로를 사용한다.
+
+## STEP 5.3 · OpenAI Responses API
+
+- 공식 SDK 7.71.0을 백엔드에 고정했다. 기존 서비스·컨트롤러 구조에 유료 모드를 추가하고 테스트에서는 SDK의 전송 함수를 교체한다. 요청별 사용량과 오류 유형만 일반 로그에 기록하며 질문과 답변은 저장하지 않는다.
+- 개발 기본값은 비활성이다. 실제 호출에는 개발 서버의 루프백 바인딩, 독립 개발 토큰, 분·일·동시 한도를 적용한다. Android JSON 계약 및 64 KiB 경계를 유지한다.
+- [검증 결과](TEST_REPORT.md)와 [설정 방법](../README.md)을 갱신했다. 실제 유료 호출은 STEP 5.4에 남겨 두었다.

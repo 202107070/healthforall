@@ -1,12 +1,13 @@
 # 시스템 구조
 
-Android 앱은 런처, 시스템 음성 서비스 및 HTTPS API와 통신한다. `backend/`는 독립 npm 프로젝트다. 배포 시 Android → HTTPS 프록시 → 루프백 HTTP Express 서버로 연결한다. 현재 서비스는 고정 한국어 답변을 반환하며 데이터를 저장하지 않는다.
+Android 앱은 런처, 시스템 음성 서비스 및 HTTPS API와 통신한다. `backend/`는 독립 npm 프로젝트다. 배포 시 Android → HTTPS 프록시 → 루프백 HTTP Express 서버로 연결한다. 개발 기본값은 고정 한국어 답변이다. 유료 모드는 루프백과 별도 개발 자격 증명을 요구한다. 대화 기록은 저장하지 않는다.
 
 | 백엔드 경로 (`backend/src/`) | 책임 |
 |---|---|
 | server.ts · config/environment.ts | 환경 검증, 수신 주소와 포트 설정, 서버 시작 |
 | app.ts · routes/api.ts | Express 구성, 상태 조회, 채팅 요청 형식·본문 크기 검사 |
-| controllers/chat.ts · services/chat.ts | 질문 필드 검증, 고정 답변 생성 및 JSON 반환 |
+| controllers/chat.ts · services/chat.ts | 질문 검증, 고정/AI 서비스 선택, 크기 검증, 사용량 기록 및 JSON 반환 |
+| middlewares/paidAccess.ts · services/openai.ts | 유료 요청 접근 검사와 전체 기한, 공식 SDK Responses 호출. 자동 테스트에서 네트워크 전송 함수를 주입한다. |
 | middlewares/errors.ts | 검증·파싱·서버 오류의 공통 JSON 응답 |
 
 | 컴포넌트 | 책임 |

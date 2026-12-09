@@ -40,7 +40,7 @@ Node.js 26 LTS 또는 24 LTS와 npm을 사용한다. 저장소 루트의 PowerSh
 ```powershell
 Set-Location backend
 npm.cmd ci
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm.cmd run dev
 ```
 
@@ -51,6 +51,20 @@ npm.cmd run dev
 | HOST | 127.0.0.1 | 서버가 수신할 인터페이스 |
 | PORT | 3000 | 내부 HTTP 포트, 1~65535 |
 | NODE_ENV | development | development, test, production 중 하나 |
+
+### OpenAI 개발 모드
+
+기본 `OPENAI_ENABLED=false`에서는 키 없이 고정 응답과 전체 모의 테스트를 실행할 수 있다. SDK 네트워크 전송은 테스트에서만 교체한다. 실제 호출은 STEP 5.4 승인 후 서버의 비공개 환경변수 또는 Git에서 제외된 `backend/.env`로 설정한다. 기존 환경 파일은 덮어쓰지 않는다.
+
+| 변수 | 초기값 | 의미 |
+|---|---|---|
+| OPENAI_ENABLED | false | true일 때 개발 환경과 루프백 바인딩을 요구한다. |
+| OPENAI_API_KEY / OPENAI_MODEL | 키 없음 / 예시 gpt-5.4-mini | 활성화 시 둘 다 필수. 짧은 한국어 답변의 비용과 지연을 평가할 후보 모델이다. |
+| OPENAI_DEV_TOKEN | 없음 | 키와 다른 무작위 개발 비밀값(32자 이상). 승인된 로컬 도구에서만 Authorization Bearer 헤더로 보낸다. |
+| OPENAI_TIMEOUT_MS / OPENAI_MAX_OUTPUT_TOKENS / OPENAI_MAX_RETRIES | 30000 / 512 / 0 | 요청 전체 기한은 최대 40000ms다. 출력 한도는 16~4096, 재시도는 0~2다. |
+| OPENAI_REQUESTS_PER_MINUTE / OPENAI_MAX_CONCURRENT / OPENAI_DAILY_LIMIT | 6 / 2 / 50 | 한 프로세스의 최근 60초, 동시 처리, UTC 날짜별 한도다. |
+
+키와 개발 토큰은 서버·승인된 개발 도구에서 관리한다. 실제 호출에는 로컬 루프백 서버를 사용한다. 공개 프록시에 토큰을 자동 삽입하거나 앱에 토큰을 포함하면 안 된다. 아래 HTTPS 절차는 고정 응답용이다. 모델 접근 권한과 한국어 답변 품질은 STEP 5.4에서 확인한다. [Responses API](https://developers.openai.com/api/reference/typescript/resources/responses/methods/create) · [모델 사양](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 
 ### Android에서 HTTPS로 연결하기
 
@@ -64,7 +78,7 @@ api.example.com {
 }
 ```
 
-현재 응답은 고정 테스트 문장이다. 인증 도입 전 기기 검증에는 접근을 제한한 테스트 환경과 합성 입력을 사용한다.
+기본 모드의 응답은 고정 테스트 문장이다. 인증 도입 전 기기 검증에는 접근을 제한한 테스트 환경과 합성 입력을 사용한다.
 
 ## 개발 문서
 

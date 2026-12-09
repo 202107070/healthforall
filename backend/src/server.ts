@@ -1,8 +1,8 @@
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config/environment.ts";
 
-const { host, port, environment } = loadConfig(process.env);
-createApp().listen(port, host, (error?: Error) => {
+const { host, port, environment, openai } = loadConfig(process.env);
+createApp(openai).listen(port, host, (error?: Error) => {
   if (error) {
     console.error("Server could not start:", error.message);
     process.exitCode = 1;
